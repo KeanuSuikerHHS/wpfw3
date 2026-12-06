@@ -1,0 +1,33 @@
+services:
+  frontend:
+    build:
+      context: ./ReactFrontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+  api:
+    build:
+      context: ./WPFWOPDRACHT3
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PortofolioDB;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Zet MSSQL_SA_PASSWORD in .env};TrustServerCertificate=True;"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    volumes:
+      - identity_keys:/root/.aspnet/DataProtection-Keys
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Zet MSSQL_SA_PASSWORD in .env}
+    ports:
+      - "14330:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+volumes:
+  sqlserver_data:
+  identity_keys:
