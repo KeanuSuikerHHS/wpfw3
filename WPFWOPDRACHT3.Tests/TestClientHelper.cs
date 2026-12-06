@@ -24,9 +24,9 @@ public static class TestClientHelper
     public static async Task<HttpClient> CreateLoggedInClientAsync(string username, string password)
     {
         var client = CreateClient();
-        var response = await client.PostAsJsonAsync("/auth/login", new
+        var response = await client.PostAsJsonAsync("/auth/login?useSessionCookies=true", new
         {
-            Username = username,
+            Email = username,
             Password = password
         });
         response.EnsureSuccessStatusCode();

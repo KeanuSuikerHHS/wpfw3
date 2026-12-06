@@ -20,7 +20,7 @@ public class AuthTests
             Password = Password
         };
 
-        var response = await client.PostAsJsonAsync("/auth/register", payload);
+        var response = await client.PostAsJsonAsync("/auth/signup", payload);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -37,7 +37,7 @@ public class AuthTests
             Password = "123"
         };
 
-        var response = await client.PostAsJsonAsync("/auth/register", payload);
+        var response = await client.PostAsJsonAsync("/auth/signup", payload);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -48,11 +48,11 @@ public class AuthTests
         var client = TestClientHelper.CreateClient();
         var payload = new
         {
-            Username = "gast@test.nl",
+            Email = "gast@test.nl",
             Password = Password
         };
 
-        var response = await client.PostAsJsonAsync("/auth/login", payload);
+        var response = await client.PostAsJsonAsync("/auth/login?useSessionCookies=true", payload);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.Contains("Set-Cookie"));
@@ -64,11 +64,11 @@ public class AuthTests
         var client = TestClientHelper.CreateClient();
         var payload = new
         {
-            Username = "gast@test.nl",
+            Email = "gast@test.nl",
             Password = "VerkeerdWachtwoord1!"
         };
 
-        var response = await client.PostAsJsonAsync("/auth/login", payload);
+        var response = await client.PostAsJsonAsync("/auth/login?useSessionCookies=true", payload);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
