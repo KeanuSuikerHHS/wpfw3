@@ -1,60 +1,38 @@
-using System;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-using WPFWOPDRACHT3.Dtos.AuthDTOs;
 using WPFWOPDRACHT3.Models;
 
-namespace WPFWOPDRACHT3.Endpoints
+namespace WPFWOPDRACHT3.Endpoints;
+
+public static class AuthEndpoints
 {
-    public static class AuthEndpoints
+    public sealed record RegisterRequest(string Email, string Password);
+
+    public static void MapAuthEndpoints(this WebApplication app)
     {
-        public static void MapAuthEndpoints (this WebApplication app)
+        app.MapPost("/auth/signup", async (
+            RegisterRequest dto, UserManager<UserModel> users) =>
         {
-            var authGroup = app.MapGroup("/auth").WithTags("Auth");
-
-            authGroup.MapPost("/register", async ([FromServices] UserManager<UserModel> userManager, RegisterDto dto) => 
-            {
-                // mappen van dto naar model
-                var user = new UserModel 
-                { 
-                    UserName = dto.Username, 
-                    Email = dto.Email 
-                };
-
-                // proberen gebruiken te registreren
-                var result = await userManager.CreateAsync(user, dto.Password);
-
-
-                // response
-                if (result.Succeeded)
+            if (string.IsNullOrWhiteSpace(dto.Email) ||
+                !new EmailAddressAttribute().IsValid(dto.Email))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    await userManager.AddToRoleAsync(user, "Gast");
-                    
-                    return Results.Ok(new { Message = "Gebruiker succesvol geregistreerd als Gast!" });
-                }
+                    ["InvalidEmail"] = ["Vul een geldig e-mailadres in."]
+                });
 
-                return Results.BadRequest(result.Errors);
-            });
+            var user = new UserModel { UserName = dto.Email, Email = dto.Email };
+            var created = await users.CreateAsync(user, dto.Password);
+            if (!created.Succeeded)
+                return Results.BadRequest(created.Errors);
 
-            authGroup.MapPost("/login", async (LoginDto dto, [FromServices] SignInManager<UserModel> signInManager) =>
+            var assigned = await users.AddToRoleAsync(user, "Gast");
+            if (!assigned.Succeeded)
             {
+                await users.DeleteAsync(user);
+                return Results.Problem("Registratie mislukt: de rol Gast kon niet worden toegekend.");
+            }
 
-                // checken of inloggegevens kloppen
-                var result = await signInManager.PasswordSignInAsync(
-                    userName: dto.Username, 
-                    password: dto.Password, 
-                    isPersistent: false, 
-                    lockoutOnFailure: false
-                );
-
-                // response
-                if (result.Succeeded)
-                {
-                    return Results.Ok(new { Message = "Succesvol ingelogd!" });
-                }
-
-                return Results.Unauthorized();
-            });
-        }   
+            return Results.Ok(new { message = "Account aangemaakt als Gast. Log nu in." });
+        });
     }
 }

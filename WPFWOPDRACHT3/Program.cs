@@ -40,6 +40,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<PortofolioContext>(options =>
     options.UseSqlServer(connectionString));
 
+builder.Services.AddTransient<IEmailSender<UserModel>, LocalEmailSender>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -61,7 +63,41 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapBlogEndpoints();
 app.MapProjectEndpoints();
+
+app.MapGroup("/auth").MapIdentityApi<UserModel>().Add(endpoint =>
+{
+    if (endpoint is RouteEndpointBuilder route &&
+        route.RoutePattern.RawText?.TrimEnd('/') == "/auth/register")
+    {
+        // Voorkom dat de standaardregistratie zonder Gast-rol gebruikt kan worden.
+        route.RequestDelegate = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        };
+    }
+});
 app.MapAuthEndpoints();
+
+app.MapGet("/auth/me", async (HttpContext context, UserManager<UserModel> users) =>
+{
+    var user = await users.GetUserAsync(context.User);
+    if (user is null) return Results.Unauthorized();
+
+    return Results.Ok(new
+    {
+        user.Email,
+        user.UserName,
+        Roles = await users.GetRolesAsync(user)
+    });
+}).RequireAuthorization();
+
+app.MapPost("/auth/logout", async (SignInManager<UserModel> signInManager) =>
+{
+    await signInManager.SignOutAsync();
+    return Results.Ok();
+}).RequireAuthorization();
+
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
