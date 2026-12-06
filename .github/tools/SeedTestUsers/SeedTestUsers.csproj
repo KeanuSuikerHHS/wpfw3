@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../WPFWOPDRACHT3/WPFWOPDRACHT3.csproj" />
+    <ProjectReference Include="../../../WPFWOPDRACHT3/WPFWOPDRACHT3.csproj" />
   </ItemGroup>
 </Project>

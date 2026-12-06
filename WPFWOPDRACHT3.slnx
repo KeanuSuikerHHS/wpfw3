@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/.github/" />
+  <Folder Name="/.github/tools/">
+    <Project Path=".github/tools/SeedTestUsers/SeedTestUsers.csproj" />
+  </Folder>
   <Project Path="WPFWOPDRACHT3.Tests/WPFWOPDRACHT3.Tests.csproj" />
   <Project Path="WPFWOPDRACHT3/WPFWOPDRACHT3.csproj" />
 </Solution>
